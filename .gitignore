@@ -7,3 +7,6 @@ build/
 *.log
 
 backend/uploads/
+
+_backup_*/
+vaultrix_backup_*/

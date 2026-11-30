@@ -9,8 +9,12 @@ export const CAPTCHA_MESSAGES = {
   unavailable: 'The security check is unavailable right now. Please try again in a moment.',
 };
 
+// Pasted secrets often carry a trailing space/newline or surrounding quotes.
+// Cloudflare rejects those as an invalid secret, so clean the value first.
+const cleanSecret = (value) => (value || '').trim().replace(/^["']+|["']+$/g, '').trim();
+
 export const checkCaptcha = async (req) => {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const secret = cleanSecret(process.env.TURNSTILE_SECRET_KEY);
 
   if (!secret) {
     if (process.env.NODE_ENV === 'production') {
@@ -37,7 +41,8 @@ export const checkCaptcha = async (req) => {
 
     if (result.success) return { ok: true };
 
-    securityLog('captcha_failed', req, { codes: result['error-codes'] });
+    // secretLength helps spot a truncated or wrongly pasted secret without logging it.
+    securityLog('captcha_failed', req, { codes: result['error-codes'], secretLength: secret.length });
     return { ok: false, status: 400, message: CAPTCHA_MESSAGES.failed };
   } catch (error) {
     securityLog('captcha_unreachable', req, { error: error.message });
