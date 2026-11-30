@@ -236,6 +236,8 @@ function LoginPage() {
 
   const resendDeviceCode = async () => {
     if (deviceCooldown > 0 || deviceLoading) return;
+    // A captcha token works once; wait for the fresh one this screen requests.
+    if (captchaEnabled && !captchaToken) return;
     setDeviceLoading(true);
     try {
       const data = await login({ email: email.trim(), password, captchaToken });
@@ -249,6 +251,7 @@ function LoginPage() {
     } catch (error) {
       notify.error(tServer(error));
     } finally {
+      captchaRef.current?.reset();
       setDeviceLoading(false);
     }
   };
@@ -422,10 +425,12 @@ function LoginPage() {
             {t('auth.deviceVerifyButton')}
           </Button>
 
+          <Captcha ref={captchaRef} onToken={setCaptchaToken} />
+
           <button
             type="button"
             onClick={resendDeviceCode}
-            disabled={deviceCooldown > 0 || deviceLoading}
+            disabled={deviceCooldown > 0 || deviceLoading || (captchaEnabled && !captchaToken)}
             className="text-sm text-muted transition hover:text-ink disabled:cursor-default disabled:opacity-60"
           >
             {deviceCooldown > 0 ? t('auth.deviceResendIn', { seconds: deviceCooldown }) : t('auth.deviceResend')}
