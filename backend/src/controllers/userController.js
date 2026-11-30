@@ -37,7 +37,10 @@ const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const refreshCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  // Set COOKIE_SAMESITE=none when the frontend and the API live on different sites
+  // (for example two *.up.railway.app addresses). Browsers drop 'lax' cookies on
+  // cross-site requests, which logs people out on refresh. 'none' needs https.
+  sameSite: process.env.NODE_ENV === 'production' && process.env.COOKIE_SAMESITE === 'none' ? 'none' : 'lax',
   maxAge: REFRESH_TOKEN_TTL_MS,
 };
 

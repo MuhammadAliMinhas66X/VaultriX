@@ -26,7 +26,10 @@ const REFRESH_COOKIE_NAME = 'vaultrix_refresh';
 const refreshCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  // Set COOKIE_SAMESITE=none when the frontend and the API live on different sites
+  // (for example two *.up.railway.app addresses). Browsers drop 'lax' cookies on
+  // cross-site requests, which logs people out on refresh. 'none' needs https.
+  sameSite: process.env.NODE_ENV === 'production' && process.env.COOKIE_SAMESITE === 'none' ? 'none' : 'lax',
 };
 
 // res.clearCookie must not receive maxAge (deprecated in Express 4.21+, ignored in Express 5).
