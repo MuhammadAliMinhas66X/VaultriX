@@ -76,7 +76,10 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Fallback-Id'],
+    // X-Confirm-Password is sent by the admin step-up actions (delete user, export,
+    // force reset, disable MFA). Without it here the browser's preflight check fails
+    // whenever the frontend and the API are on different origins.
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Fallback-Id', 'X-Confirm-Password'],
     maxAge: 600,
   })
 );

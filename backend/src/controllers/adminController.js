@@ -4,9 +4,6 @@ import User from '../models/User.js';
 import Session from '../models/Session.js';
 import SecurityEvent from '../models/SecurityEvent.js';
 import PasswordReset from '../models/PasswordReset.js';
-import PendingEmailChange from '../models/PendingEmailChange.js';
-import PendingDeviceLogin from '../models/PendingDeviceLogin.js';
-import PendingAccountDeletion from '../models/PendingAccountDeletion.js';
 import { describeDevice } from '../utils/deviceLabel.js';
 import { cooldownLockedUntilIso, googleLinkLockedUntilIso } from '../utils/cooldown.js';
 import { isCountryCode, isCurrencyCode, cleanName, NAME_MESSAGE } from '../utils/validators.js';
@@ -21,8 +18,7 @@ import {
 } from '../utils/mailTemplates.js';
 import { securityLog } from '../utils/securityLog.js';
 import { ADMIN_EMAIL } from '../config/env.js';
-import { removeOrganizationIfEmpty, handOverWorkspace } from '../utils/organizations.js';
-import { leaveGroupsOnDelete } from '../utils/groups.js';
+import { purgeUser } from '../utils/accountDeletion.js';
 
 // Must match frontend/src/i18n/locales.
 const APP_LANGUAGES = ['en', 'fr', 'es', 'ar', 'hi', 'ur'];
@@ -417,22 +413,9 @@ export const deleteUserAsAdmin = async (req, res, next) => {
     if (!user) return notFound(res);
     if (user.email === ADMIN_EMAIL) return fail(res, 400, "You can't delete the admin account.");
 
-    const userId = user._id;
+    const { workspaceRemoved } = await purgeUser(user);
 
-    await Promise.all([
-      Session.deleteMany({ userId }),
-      PendingEmailChange.deleteMany({ userId }),
-      PendingDeviceLogin.deleteMany({ userId }),
-      PendingAccountDeletion.deleteOne({ userId }),
-      PasswordReset.deleteMany({ userId }),
-    ]);
-
-    await handOverWorkspace(user);
-    await User.deleteOne({ _id: userId });
-    await leaveGroupsOnDelete(userId);
-    await removeOrganizationIfEmpty(user.orgId);
-
-    securityLog('admin_user_deleted', req, { adminEmail: ADMIN_EMAIL, userId: String(userId), email: user.email });
+    securityLog('admin_user_deleted', req, { adminEmail: ADMIN_EMAIL, userId: String(user._id), email: user.email, workspaceRemoved });
 
     res.json({ success: true });
   } catch (error) {

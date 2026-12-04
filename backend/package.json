@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cleanup:orgs": "node scripts/cleanupEmptyOrganizations.js"
+    "cleanup:orgs": "node scripts/cleanupEmptyOrganizations.js",
+    "delete:user": "node scripts/deleteUser.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
