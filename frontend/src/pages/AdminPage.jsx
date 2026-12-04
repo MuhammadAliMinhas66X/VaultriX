@@ -436,7 +436,8 @@ function UserDetailPanel({ userId, onClose, onChanged }) {
   // what they're typing out from under them.
   usePolling(() => load(true), { enabled: !editing });
 
-  const run = async (key, action, confirmMessage, { password = false } = {}) => {
+  // removed: the action deletes this user, so there is nothing left to reload.
+  const run = async (key, action, confirmMessage, { password = false, removed = false } = {}) => {
     let typedPassword;
     if (password) {
       typedPassword = await askAdminPassword(confirmMessage);
@@ -448,7 +449,8 @@ function UserDetailPanel({ userId, onClose, onChanged }) {
     try {
       await action(typedPassword);
       notify.success('Done.');
-      await load(false);
+      // Reloading a user that was just deleted would come back 404 and show an error.
+      if (!removed) await load(false);
       onChanged?.();
     } catch (error) {
       onError(error);
@@ -654,7 +656,7 @@ function UserDetailPanel({ userId, onClose, onChanged }) {
                         onClose();
                       },
                       `Permanently delete ${detail.user.email}? This cannot be undone.`,
-                      { password: true }
+                      { password: true, removed: true }
                     )
                   }
                   className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-start text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-40"
